@@ -1,36 +1,42 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Mon Nov 11 15:48:44 2024
+"""Clean a technical-data pickle by removing empty or incomplete ticker histories."""
+from __future__ import annotations
 
-@author: mszwagrzak
-"""
-import sys
+import argparse
 import pickle
-from pickle_loader import pickle_loader
+from pathlib import Path
 
-# This script takes filepath as input and removes the empty tickers
+import pandas as pd
+
 
 def tech_clean(dataset):
-    clean_dataset = dataset.copy()
-    tickers = list(dataset.keys())
-    removed_tickers = []
-    
-    for ticker in tickers:
-        if len(dataset[ticker]) == 0: # Remove tickers that are empty 
-            clean_dataset.pop(ticker, None)
+    clean_dataset, removed_tickers = {}, []
+    for ticker, frame in dataset.items():
+        if frame is None or frame.empty:
             removed_tickers.append(ticker)
-        else: # Remove tickers that don't contain the full dataset 
-            first_time = dataset[ticker].index.to_pydatetime()[0].strftime('%d-%m-%Y')
-            last_time = dataset[ticker].index.to_pydatetime()[-1].strftime('%d-%m-%Y')
-            if first_time != '30-09-2021' or last_time != '29-09-2023':
-                clean_dataset.pop(ticker, None)
-                removed_tickers.append(ticker)
-    
-    return clean_dataset, removed_tickers 
+            continue
+        first = pd.Timestamp(frame.index[0]).strftime("%d-%m-%Y")
+        last = pd.Timestamp(frame.index[-1]).strftime("%d-%m-%Y")
+        if first != "30-09-2021" or last != "29-09-2023":
+            removed_tickers.append(ticker)
+        else:
+            clean_dataset[ticker] = frame
+    return clean_dataset, removed_tickers
 
-filepath = sys.argv[1]
-technical_data = pickle_loader(filepath)
-clean_technical_data, _ = tech_clean(technical_data)
 
-with open("clean_technical_data.pickle", 'wb') as f:
-        pickle.dump(clean_technical_data, f)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path, help="Trusted pickle containing {ticker: DataFrame}.")
+    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "clean_technical_data.pickle")
+    args = parser.parse_args()
+    # Pickle can execute arbitrary code during loading: use trusted input files only.
+    with args.input.open("rb") as file:
+        dataset = pickle.load(file)
+    cleaned, removed = tech_clean(dataset)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("wb") as file:
+        pickle.dump(cleaned, file)
+    print(f"Kept {len(cleaned)} tickers; removed {len(removed)}. Saved to {args.output}")
+
+
+if __name__ == "__main__":
+    main()
