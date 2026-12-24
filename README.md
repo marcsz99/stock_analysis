@@ -107,4 +107,4 @@ This repository is for educational and research purposes only. It does not provi
 
 ## Licence
 
-No licence has been selected yet. Until the copyright holder chooses and adds a licence, the default copyright restrictions apply; please do not assume the code is available for reuse.
+This project is licensed under the **MIT Licence**. You may use, copy, modify, merge, publish, distribute, sublicense and/or sell copies of the software, subject to the conditions in the [MIT Licence](LICENSE). The licence requires preservation of the copyright and permission notice. See the [full licence text](LICENSE).
