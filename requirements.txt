@@ -1,0 +1,11 @@
+# Initial dependency set inferred from repository imports.
+# Pin and validate versions for a reproducible research environment.
+pandas
+numpy
+yfinance
+matplotlib
+scikit-learn
+pmdarima
+miceforest
+torch
+jupyter
