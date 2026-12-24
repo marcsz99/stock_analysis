@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local data and generated model artefacts
+data/
+**/data/
+*.pickle
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+*.csv
+*.parquet
+
+# Local configuration / credentials
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
