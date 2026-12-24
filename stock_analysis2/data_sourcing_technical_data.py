@@ -1,53 +1,48 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Wed Oct 25 19:05:40 2023
+"""Download daily OHLCV history for a ticker universe using yfinance."""
+from __future__ import annotations
 
-@author: marcs
-"""
-
-## intial train/test dataset : '2023-09-30' - '2022-06-30'
+import argparse
+import pickle
+import time
+from pathlib import Path
 
 import pandas as pd
-import time
 import yfinance as yf
-import pickle
 
-SP500 = pd.read_csv(r"C:\Users\marcs\OneDrive\Documents\s&p_500.txt", sep='\t')
-ticker_lst = list(SP500['Symbol'])
+HERE = Path(__file__).resolve().parent
 
 
-def get_stock_data_technical(ticker_lst, start, end):
-    """
-    
+def load_tickers(path: Path) -> list[str]:
+    frame = pd.read_csv(path, sep="\t")
+    if "Symbol" not in frame.columns:
+        raise ValueError("Ticker file must be tab-separated and contain a 'Symbol' column.")
+    return frame["Symbol"].dropna().astype(str).str.strip().tolist()
 
-    Parameters
-    ----------
-    ticker_lst : lst
-        List of Stock Symbols
-    start: str
-        Start date 
-    end: str
-        End date
-    
-    Returns
-    -------
-    Dict of DF's for each ticker for chosen data_type 
 
-    """
-    
+def get_stock_data_technical(ticker_list, start, end, output, delay=1.0):
     data = {}
-    for i, tick in enumerate(ticker_lst):
-        ticker_class = yf.Ticker(tick)
-        data_ticker = ticker_class.history(start=start, end=end, period = '1d')
-        data[tick] = data_ticker
-        time.sleep(5)
-        print(i / len(ticker_lst), '% complete')
-    
-    with open("/Users/marcs/OneDrive/Documents/stock_analysis2/technical_us.pickle", 'wb') as f:
-        pickle.dump(data, f)
-    
-    return data 
- 
-#%%
+    for index, ticker in enumerate(ticker_list, start=1):
+        data[ticker] = yf.Ticker(ticker).history(start=start, end=end, interval="1d")
+        print(f"{index}/{len(ticker_list)}: downloaded {ticker}")
+        if delay > 0 and index < len(ticker_list):
+            time.sleep(delay)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("wb") as file:
+        pickle.dump(data, file)
+    print(f"Saved {len(data)} tickers to {output}")
+    return data
 
-technical_data = get_stock_data_technical(ticker_lst, '2021-09-30', '2023-09-30')    
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tickers-file", type=Path, default=HERE / "s&p_500.txt")
+    parser.add_argument("--start", default="2021-09-30")
+    parser.add_argument("--end", default="2023-09-30", help="yfinance end date is exclusive.")
+    parser.add_argument("--output", type=Path, default=HERE / "data/raw/technical_us.pickle")
+    parser.add_argument("--delay", type=float, default=1.0)
+    args = parser.parse_args()
+    get_stock_data_technical(load_tickers(args.tickers_file), args.start, args.end, args.output, args.delay)
+
+
+if __name__ == "__main__":
+    main()
