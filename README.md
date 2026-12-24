@@ -107,4 +107,4 @@ This repository is for educational and research purposes only. It does not provi
 
 ## Licence
 
-Released under the MIT Licence. See [LICENSE](LICENSE).
+No licence has been selected yet. Until the copyright holder chooses and adds a licence, the default copyright restrictions apply; please do not assume the code is available for reuse.
